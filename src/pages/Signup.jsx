@@ -74,7 +74,9 @@ function Signup() {
 
             navigate('/dashboard', { replace: true });
         } catch (error) {
-            setApiError('Email already exists or server error');
+            const data = error.response?.data;
+            const msg = data?.message || (typeof data === 'string' ? data : 'Something went wrong. Please try again.');
+            setApiError(msg);
             console.error(error);
         } finally {
             setIsSubmitting(false);

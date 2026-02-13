@@ -1,11 +1,12 @@
 // AuthContext.jsx - Manages user authentication state
 import { createContext, useContext, useState, useEffect } from 'react';
+import axios from 'axios';
 
 // Create the context
 const AuthContext = createContext();
 
 // Demo mode flag - set to true when no backend is available
-const DEMO_MODE = true;
+const DEMO_MODE = false;
 
 // AuthProvider component - wraps the app and provides auth state
 function AuthProvider({ children }) {
@@ -21,7 +22,12 @@ function AuthProvider({ children }) {
             if (DEMO_MODE || token === 'demo-token') {
                 restoreDemoUser();
             } else {
-                fetchUser();
+                // Restore user from localStorage
+                const savedUser = localStorage.getItem('user');
+                if (savedUser) {
+                    setUser(JSON.parse(savedUser));
+                }
+                setLoading(false);
             }
         } else {
             setLoading(false);
@@ -63,11 +69,6 @@ function AuthProvider({ children }) {
     async function fetchUser() {
         try {
             setLoading(true);
-            // In a real app, this would call the API
-            // const response = await api.get('/auth/me');
-            // setUser(response.data.user);
-
-            // For now, just log out if not in demo mode
             console.warn('Backend not available, using demo mode');
             logout();
         } catch (err) {
@@ -104,10 +105,20 @@ function AuthProvider({ children }) {
                 return { success: true };
             }
 
-            // Real API call would go here
+            // Real API call
+            const response = await axios.post('http://localhost:8080/api/users/login', {
+                email: email,
+                password: password
+            });
+
+            const loggedInUser = response.data;
+            localStorage.setItem('token', 'user-token-' + loggedInUser.id);
+            localStorage.setItem('user', JSON.stringify(loggedInUser));
+            setToken('user-token-' + loggedInUser.id);
+            setUser(loggedInUser);
             return { success: true };
         } catch (err) {
-            const message = err.message || 'Login failed. Please try again.';
+            const message = err.response?.data?.message || err.message || 'Login failed. Please try again.';
             setError(message);
             return { success: false, error: message };
         } finally {

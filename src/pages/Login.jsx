@@ -55,7 +55,7 @@ function Login() {
             setPasswordError('Password must be at least 6 characters');
             isValid = false;
         }
-z
+
         return isValid;
     }
 
